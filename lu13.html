@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Voter ID Generator (SaaS)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+<style>
+/* ================= CSS VARIABLES & RESET ================= */
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --danger: #ef4444;
+  --success: #10b981;
+  --whatsapp: #25D366;
+  --bg-color: #f8fafc;
+  --surface: #ffffff;
+  --text-main: #1e293b;
+  --text-sub: #64748b;
+  --border: #e2e8f0;
+  --radius: 16px; 
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+
+/* --- 1. DYNAMIC MESH BACKGROUND UPGRADE --- */
+body { 
+    background: linear-gradient(-45deg, #cbd5e1, #e2e8f0, #f1f5f9, #bfdbfe);
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+    color: var(--text-main); 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    min-height: 100vh;
+}
+
+@keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* ================= MOBILE APP LAYOUT WRAPPERS ================= */
+#splash-screen, #app-screen, #login-screen, #paywall-screen, #pending-screen {
+    width: 100%;
+    max-width: 480px; 
+    min-height: 100vh;
+    background: var(--bg-color);
+    box-shadow: 0 0 40px rgba(0,0,0,0.15);
+    position: relative;
+    overflow-x: hidden;
+    display: none; 
+    flex-direction: column;
+    animation: fadeInScreen 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeInScreen {
+    from { opacity: 0; transform: scale(0.98) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ================= SPLASH SCREEN ================= */
+#splash-screen { display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, var(--primary) 0%, #1e40af 100%); color: white; z-index: 9999; }
+.splash-content { display: flex; flex-direction: column; align-items: center; animation: pulseLogo 2s infinite cubic-bezier(0.4, 0, 0.6, 1); }
+.splash-icon { font-size: 75px; margin-bottom: 25px; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3)); }
+.splash-title { font-size: 30px; font-weight: 800; letter-spacing: 1.5px; margin-bottom: 30px; text-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+.splash-spinner { width: 45px; height: 45px; border: 4px solid rgba(255, 255, 255, 0.2); border-top: 4px solid #ffffff; border-radius: 50%; animation: spin 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite; }
+@keyframes pulseLogo { 0% { transform: scale(0.98); opacity: 0.9; } 50% { transform: scale(1.05); opacity: 1; filter: drop-shadow(0 0 20px rgba(255,255,255,0.4)); } 100% { transform: scale(0.98); opacity: 0.9; } }
+
+/* ================= RIPPLE EFFECT UPGRADE ================= */
+.has-ripple { position: relative; overflow: hidden; }
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: ripple-anim 600ms linear;
+    background-color: rgba(255, 255, 255, 0.5);
+    pointer-events: none;
+}
+.btn-google .ripple { background-color: rgba(0, 0, 0, 0.1); } /* Dark ripple for white buttons */
+@keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
+
+/* ================= AUTH ================= */
+.auth-wrapper { justify-content: center; align-items: center; padding: 20px; }
+.auth-box { width: 100%; background: transparent; padding: 20px; text-align: center; position: relative; }
+.logout-corner-btn { position: absolute; top: 10px; right: 10px; background: #fee2e2; color: #ef4444; border: none; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-size: 16px; z-index: 10; }
+.logout-corner-btn:hover { background: #fecaca; transform: scale(1.15) rotate(10deg); }
+.auth-box h1 { font-size: 32px; margin-bottom: 10px; color: var(--text-main); font-weight: 800; animation: slideDown 0.5s ease; }
+.auth-input { width: 100%; padding: 18px; margin-bottom: 15px; border: 2px solid transparent; border-radius: 14px; font-size: 16px; outline: none; transition: all 0.3s ease; background: #e2e8f0; }
+.auth-input:focus { background: #fff; border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 10px 20px rgba(37, 99, 235, 0.1); }
+.btn { width: 100%; padding: 16px; border: none; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4); }
+.btn-primary:active { transform: translateY(1px) scale(0.98); box-shadow: 0 2px 10px rgba(37, 99, 235, 0.2); }
+.btn-google { background: white; border: 1px solid var(--border); color: var(--text-main); margin-top: 15px; box-shadow: var(--shadow); }
+.btn-google:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: #cbd5e1; }
+
+/* ================= PLANS ================= */
+.plans-container { display: flex; flex-direction: column; gap: 14px; margin: 20px 0; }
+.plan-card { position: relative; border: 2px solid transparent; border-radius: 18px; padding: 20px; cursor: pointer; text-align: left; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); background: #fff; box-shadow: var(--shadow); }
+.plan-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+.plan-card.selected { border-color: var(--primary); background: #eff6ff; box-shadow: 0 8px 25px rgba(37, 99, 235, 0.15); transform: scale(1.02); }
+.plan-card.recommended { border-color: #f59e0b; }
+.plan-card.recommended.selected { background: #fffbeb; border-color: #f59e0b; box-shadow: 0 8px 25px rgba(245, 158, 11, 0.15); }
+.plan-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.plan-name { font-weight: 800; font-size: 17px; color: var(--text-main); }
+.plan-price { font-weight: 900; font-size: 22px; color: var(--primary); }
+.plan-original { text-decoration: line-through; color: var(--text-sub); font-size: 14px; margin-right: 6px; }
+.plan-details { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.plan-months { color: var(--text-sub); font-weight: 500;}
+.plan-savings { color: var(--success); font-weight: bold; background: #ecfdf5; padding: 5px 10px; border-radius: 8px; font-size: 12px; }
+.plan-tag { position: absolute; top: -1px; right: 20px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; font-size: 11px; font-weight: 800; padding: 6px 14px; border-radius: 0 0 12px 12px; text-transform: uppercase; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.3); }
+.radio-circle { width: 22px; height: 22px; border: 2px solid #cbd5e1; border-radius: 50%; display: grid; place-items: center; margin-right: 14px; transition: all 0.3s; }
+.plan-card.selected .radio-circle { border-color: var(--primary); background: #eff6ff; }
+.plan-card.selected .radio-circle::after { content: ''; width: 12px; height: 12px; background: var(--primary); border-radius: 50%; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+/* ================= APP LAYOUT ================= */
+.container { padding-bottom: 0; flex: 1; display: flex; flex-direction: column; }
+.app-header { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); padding: 16px 20px; border-bottom: 1px solid rgba(226, 232, 240, 0.8); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+.user-info { display: flex; flex-direction: column; }
+.user-email { font-size: 13px; color: var(--text-sub); font-weight: 500; }
+.header-actions { display: flex; gap: 10px; align-items: center; }
+.icon-btn { background: #f1f5f9; color: var(--text-main); width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer; font-size: 18px; display: grid; place-items: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.icon-btn:hover { background: #e2e8f0; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+.icon-btn:active { transform: scale(0.9) translateY(0); }
+.app-content { padding: 18px; flex: 1; overflow-x: hidden; }
+
+/* --- PROMO BANNER --- */
+.promo-card { background: linear-gradient(135deg, #FF9966 0%, #FF5E62 100%); border-radius: 18px; padding: 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; color: white; box-shadow: 0 10px 25px -5px rgba(255, 94, 98, 0.5); position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); animation: slideInTop 0.6s cubic-bezier(0.16, 1, 0.3, 1); transition: transform 0.3s ease; }
+.promo-card:hover { transform: translateY(-3px); box-shadow: 0 15px 30px -5px rgba(255, 94, 98, 0.6); }
+.promo-card::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 60%); transform: rotate(45deg); animation: shimmer 4s infinite linear; pointer-events: none; }
+@keyframes shimmer { 0% { transform: translateX(-50%) rotate(45deg); } 100% { transform: translateX(50%) rotate(45deg); } }
+@keyframes slideInTop { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.promo-info { z-index: 1; display: flex; flex-direction: column; gap: 6px; }
+.promo-head-en { font-weight: 800; font-size: 17px; line-height: 1.2; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.promo-head-hi { font-weight: 600; font-size: 15px; opacity: 0.95; }
+.promo-btn { z-index: 1; background: white; color: #FF5E62; padding: 12px 20px; border-radius: 12px; font-weight: 800; font-size: 14px; text-decoration: none; box-shadow: 0 6px 15px rgba(0,0,0,0.2); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.promo-btn:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 10px 20px rgba(0,0,0,0.25); }
+.promo-btn:active { transform: scale(0.95) translateY(0); }
+.promo-btn span { font-size: 11px; font-weight: 700; opacity: 0.9; margin-top: 2px;}
+
+.sub-panel { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #bfdbfe; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.1); animation: fadeIn 0.8s ease-out forwards; }
+.sub-txt h4 { color: #1e40af; font-size: 17px; margin-bottom: 6px; font-weight: 800; }
+.sub-txt p { color: #3b82f6; font-size: 14px; font-weight: 600; }
+.timer-badge { background: #fff; color: #1e40af; padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; box-shadow: 0 4px 10px rgba(0,0,0,0.08); letter-spacing: 0.5px; }
+
+/* --- 2. FLOATING LABELS UPGRADE --- */
+.form-card { background: transparent; padding: 0; margin-bottom: 24px; }
+.form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; } 
+.input-group { 
+    position: relative; 
+    opacity: 0;
+    animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.input-group:nth-child(1) { animation-delay: 0.1s; }
+.input-group:nth-child(2) { animation-delay: 0.15s; }
+.input-group:nth-child(3) { animation-delay: 0.2s; }
+.input-group:nth-child(4) { animation-delay: 0.25s; }
+.input-group:nth-child(5) { animation-delay: 0.3s; }
+.input-group:nth-child(6) { animation-delay: 0.35s; }
+.input-group:nth-child(7) { animation-delay: 0.4s; }
+.input-group:nth-child(8) { animation-delay: 0.45s; }
+.input-group:nth-child(9) { animation-delay: 0.5s; }
+.input-group:nth-child(10) { animation-delay: 0.55s; }
+.input-group:nth-child(11) { animation-delay: 0.6s; }
+@keyframes slideUpFade { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+
+/* Floating Label Logic */
+.form-input {
+  width: 100%; 
+  padding: 24px 16px 8px 16px; /* Extra top padding for floating label */
+  border: 2px solid transparent; border-radius: 14px;
+  font-size: 15px; outline: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+  background: #f1f5f9; color: #1e293b; font-weight: 600;
+}
+.form-input:focus { background: #fff; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12); border-color: var(--primary); transform: translateY(-2px); }
+.form-input:hover:not(:focus) { background: #e2e8f0; }
+textarea.form-input { height: 100px; resize: none; line-height: 1.5; }
+
+.input-group label {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  font-size: 15px;
+  color: var(--text-sub);
+  font-weight: 600;
+  pointer-events: none;
+  transition: all 0.25s ease;
+  transform-origin: 0 0;
+}
+
+/* Magic happens here: Move label up when input has focus OR isn't showing its placeholder (is filled) */
+.form-input:focus ~ label,
+.form-input:not(:placeholder-shown) ~ label,
+select.form-input ~ label { /* Always float select labels */
+  transform: translateY(-12px) scale(0.75);
+  color: var(--primary);
+  font-weight: 800;
+}
+/* Adjust colors for hindi specific labels to match original design */
+.form-input:focus.hindi-input ~ label,
+.form-input:not(:placeholder-shown).hindi-input ~ label { color: #d946ef; }
+
+/* Ensure Photo input layout stays clean */
+.file-input-group label { position: static; transform: none !important; font-size: 14px !important; margin-left: 6px; margin-bottom: 6px; display: block; color: var(--text-sub) !important; font-weight: 700 !important; }
+
+.action-bottom-bar { position: sticky; bottom: 0; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); padding: 18px 20px; border-top: 1px solid rgba(226, 232, 240, 0.8); display: flex; flex-direction: column; gap: 12px; z-index: 90; box-shadow: 0 -4px 20px rgba(0,0,0,0.05); }
+
+/* ================= PREVIEW & ANIMATIONS ================= */
+.preview-section { margin-top: 15px; margin-bottom: 40px; display: flex; flex-direction: column; align-items: center; gap: 24px; overflow: visible; }
+.card-wrapper { --card-scale: 1; width: 420px; height: 260px; position: relative; border-radius: 12px; box-shadow: 0 15px 35px rgba(0,0,0,0.15); flex-shrink: 0; background: #fff; color: #000; transform-origin: center center; transform: scale(var(--card-scale)); transition: box-shadow 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.card-wrapper:hover { transform: scale(calc(var(--card-scale) * 1.02)) translateY(-8px); box-shadow: 0 25px 45px rgba(0,0,0,0.2); }
+
+@keyframes slideInRightCard { 0% { transform: translateX(150%) scale(calc(var(--card-scale) * 0.8)); opacity: 0; } 80% { transform: translateX(-5%) scale(var(--card-scale)); opacity: 1; } 100% { transform: translateX(0) scale(var(--card-scale)); opacity: 1; } }
+.card-slide-in { animation: slideInRightCard 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+#cardFront.card-slide-in { animation-delay: 0.1s; } #cardBack.card-slide-in { animation-delay: 0.3s; }
+
+/* Mobile Fly Away CSS */
+.card-clone { position: fixed; z-index: 99999; pointer-events: none; transition: all 0.7s cubic-bezier(0.55, 0.085, 0.68, 0.53); transform-origin: center center; box-shadow: 0 15px 35px rgba(0,0,0,0.25); border-radius: 12px; background: #fff; }
+
+.card-bg { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+.c-text { position: absolute; font-weight: bold; color: #000; white-space: nowrap; }
+.c-photo { position: absolute; left: 10px; top: 90px; width: 120px; height: 150px; border: 2px solid #444; background: #fff; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+.c-photo img { width: 100%; height: 100%; object-fit: cover; }
+.qr-box { position: absolute; left: 25px; top: 60px; width: 100px; display: flex; flex-direction: column; align-items: center; }
+.qr-img { width: 110px; height: 110px; object-fit: contain; background: #fff; mix-blend-mode: multiply; }
+
+.p-epic { left: 12px; top: 68px; font-size: 14px; }
+.p-h-name { left: 140px; top: 120px; font-size: 12.5px; } .p-e-name { left: 140px; top: 138px; font-size: 12.5px; }
+.p-h-fath { left: 140px; top: 158px; font-size: 12px; } .p-e-fath { left: 140px; top: 175px; font-size: 12px; }
+.p-h-gen { left: 140px; top: 195px; font-size: 11.5px; } .p-e-gen { left: 230px; top: 195px; font-size: 11.5px; }
+.p-h-dob { left: 140px; top: 212px; font-size: 11.5px; } .p-e-dob { left: 230px; top: 212px; font-size: 11.5px; }
+.address-section { position: absolute; left: 160px; top: 18px; width: 240px; font-weight: bold; z-index: 10; }
+.h-addr-label, .e-addr-label { font-size: 12px; font-weight: bold; margin-bottom: 2px; color: #000; }
+.h-addr-text, .e-addr-text { font-size: 13px; font-weight: bold; line-height: 1.2; margin-bottom: 10px; color: #000; }
+.p-date { left: 160px; top: 180px; font-size: 13px; } .p-epic-back { font-size: 14px; margin-top: -25px; font-weight: bold; color: #000; }
+
+/* Modals & Other existing styles remain same */
+.modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 1000; display: none; align-items: center; justify-content: center; animation: fadeIn 0.3s ease; }
+.modal-content { background: #fff; width: 92%; max-width: 420px; border-radius: 24px; max-height: 85vh; display: flex; flex-direction: column; animation: modalZoomIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3); }
+@keyframes modalZoomIn { 0% { transform: scale(0.85) translateY(20px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-header { padding: 22px 24px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; } .modal-header h3 { font-size: 19px; font-weight: 800; color: var(--text-main); } .modal-body { flex: 1; overflow-y: auto; padding: 24px; }
+#cropModal .modal-body { padding: 0; background: #0f172a; display: flex; align-items: center; justify-content: center; height: 420px; border-radius: 0; } #imageToCrop { max-width: 100%; max-height: 100%; display: block; }
+
+.history-item { background: #f8fafc; padding: 18px; border-radius: 14px; margin-bottom: 14px; cursor: pointer; border: 1px solid var(--border); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); } .history-item:hover { background: #fff; box-shadow: 0 8px 15px rgba(0,0,0,0.05); transform: translateY(-2px); border-color: #cbd5e1; } .history-item:active { transform: scale(0.98); } .h-ep { font-weight: 800; color: var(--primary); font-size: 16px; letter-spacing: 0.5px;} .h-nm { font-size: 15px; color: var(--text-main); margin-top: 6px; font-weight: 600; } .h-dt { font-size: 13px; color: var(--text-sub); margin-top: 10px; text-align: right; font-weight: 500;}
+.refer-highlight { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 2px dashed #f59e0b; padding: 24px; border-radius: 18px; text-align: center; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(245, 158, 11, 0.1); } .refer-title { font-size: 22px; font-weight: 900; color: #b45309; margin-bottom: 10px; } .refer-text { font-size: 15px; color: #4b5563; margin-bottom: 12px; line-height: 1.6; } .refer-hindi { font-size: 15px; color: #b45309; font-weight: 700; margin-top: 12px; display: block; line-height: 1.5; } .refer-link-box { background: #f1f5f9; padding: 16px; border-radius: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 14px; color: #0f172a; margin: 18px 0; word-break: break-all; border: 1px solid var(--border); text-align: center; font-weight: 600; } .refer-btns { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+#toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; width: 90%; max-width: 400px; pointer-events: none; } .toast { background: #fff; padding: 16px 20px; border-radius: 14px; box-shadow: 0 15px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 14px; animation: slideDownToast 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); } @keyframes slideDownToast { from { transform: translateY(-30px) scale(0.9); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } } .toast-icon { font-size: 24px; } .toast.success .toast-icon { color: var(--success); } .toast.error .toast-icon { color: var(--danger); } .toast-msg { font-size: 15px; font-weight: 700; color: #1e293b; }
+.confirm-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 2000; display: none; align-items: center; justify-content: center; animation: fadeIn 0.3s ease; } .confirm-box { background: white; width: 90%; max-width: 360px; padding: 35px 25px; border-radius: 28px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.25); animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); } .confirm-btns { display: flex; gap: 14px; margin-top: 30px; }
+.expiry-modal-content { background: #fff; width: 92%; max-width: 400px; border-radius: 28px; padding: 35px 25px; text-align: center; border-top: 10px solid #ef4444; animation: bounceIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 30px 60px rgba(239, 68, 68, 0.2); } .expiry-icon { font-size: 60px; color: #ef4444; margin-bottom: 20px; animation: pulseError 2s infinite; } @keyframes pulseError { 0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(239, 68, 68, 0.4)); } 50% { transform: scale(1.1); filter: drop-shadow(0 0 15px rgba(239, 68, 68, 0.6)); } 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(239, 68, 68, 0.4)); } } .expiry-title { font-size: 26px; font-weight: 900; color: #1e293b; margin-bottom: 10px; } .expiry-msg { font-size: 16px; color: #64748b; margin-bottom: 8px; } .expiry-msg-hindi { font-size: 16px; color: #b91c1c; font-weight: 800; margin-bottom: 24px; } .btn-urgent { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: white; border: none; font-size: 17px; padding: 18px; width: 100%; border-radius: 14px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; font-weight: 800; box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3); animation: btnPulse 2s infinite; transition: all 0.3s; } .btn-urgent:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(239, 68, 68, 0.4); } @keyframes btnPulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+.loader { border: 4px solid #f1f5f9; border-top: 4px solid var(--primary); border-radius: 50%; width: 32px; height: 32px; animation: spin 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite; margin: 15px auto; display: none; }
+
+@media (max-width: 480px) { body { background: linear-gradient(-45deg, #cbd5e1, #e2e8f0, #f1f5f9, #bfdbfe); background-size: 400% 400%; animation: gradientBG 15s ease infinite; } #splash-screen, #app-screen, #login-screen, #paywall-screen, #pending-screen { box-shadow: none; border-radius: 0; background: transparent;} .app-header, .action-bottom-bar, .sub-panel, .form-card, .promo-card, .history-item { background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); } .card-wrapper { --card-scale: 0.85; margin: -10px 0; } }
+@media (max-width: 380px) { .card-wrapper { --card-scale: 0.75; margin: -30px 0; } }
+</style>
+</head>
+
+<body>
+
+<div id="toast-container"></div>
+
+<div id="splash-screen">
+    <div class="splash-content">
+        <i class="fas fa-id-card splash-icon"></i>
+        <h1 class="splash-title">Voter Tool</h1>
+        <div class="splash-spinner"></div>
+    </div>
+</div>
+
+<div id="expiryModal" class="modal" style="z-index: 1001;"> <div class="expiry-modal-content">
+        <div class="expiry-icon"><i class="fas fa-exclamation-circle"></i></div>
+        <h2 class="expiry-title">Action Required!</h2>
+        <p class="expiry-msg">Your premium subscription is expiring in <span id="expDaysEn" style="font-weight:900; color:#ef4444;">5</span> days.</p>
+        <p class="expiry-msg-hindi">ध्यान दें! आपका प्लान <span id="expDaysHi" style="font-weight:900; color:#b91c1c;">5</span> दिनों में समाप्त हो रहा है।</p>
+        <div style="margin: 25px 0 15px 0;">
+            <p class="expiry-msg" style="margin-bottom:4px; font-weight:600;">Renew now to avoid interruption.</p>
+            <p class="expiry-msg-hindi" style="font-weight:600; color:#444;">सेवा जारी रखने के लिए अभी रिन्यू करें।</p>
+        </div>
+        <button onclick="handleUrgentUpgrade()" class="btn-urgent has-ripple"><i class="fas fa-arrow-circle-up"></i> Renew Now / अभी रिन्यू करें</button>
+        <button onclick="closeExpiry()" class="btn has-ripple" style="background:transparent; color:#64748b; margin-top:10px; font-size:15px; box-shadow: none;">Remind Me Later / बाद में याद दिलाएं</button>
+    </div>
+</div>
+
+<div id="cropModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Crop Photo</h3>
+            <button onclick="closeCropModal()" style="background:none; border:none; font-size:28px; color:#64748b; cursor:pointer; transition: color 0.2s;">&times;</button>
+        </div>
+        <div class="modal-body"><img id="imageToCrop"></div>
+        <div style="padding: 20px; display: flex; gap: 14px; border-top: 1px solid #f1f5f9;">
+             <button onclick="closeCropModal()" class="btn has-ripple" style="background: #f1f5f9; color: #1e293b; flex: 1; box-shadow: none;">Cancel</button>
+             <button onclick="performCrop()" class="btn btn-primary has-ripple" style="flex: 1;"><i class="fas fa-crop-alt"></i> Crop</button>
+        </div>
+    </div>
+</div>
+
+<div id="confirmModal" class="confirm-modal">
+    <div class="confirm-box">
+        <i class="fas fa-exclamation-triangle" style="font-size: 54px; color: #f59e0b; margin-bottom: 25px; filter: drop-shadow(0 4px 6px rgba(245, 158, 11, 0.3));"></i>
+        <h3 style="font-size:22px; color:#1e293b; font-weight: 800;">Clear History?</h3>
+        <p style="color:#64748b; font-size:16px; margin-top:10px; font-weight: 500;">This will permanently delete all saved cards.</p>
+        <div class="confirm-btns">
+            <button onclick="closeConfirm()" class="btn has-ripple" style="background:#f1f5f9; color:#1e293b; flex:1; box-shadow:none;">Cancel</button>
+            <button onclick="confirmClearHistory()" class="btn has-ripple" style="background:linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color:white; flex:1; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);">Delete All</button>
+        </div>
+    </div>
+</div>
+
+<div id="login-screen" class="auth-wrapper">
+    <div class="auth-box" style="background: rgba(255,255,255,0.85); border-radius: 24px; backdrop-filter: blur(10px);">
+        <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border-radius: 24px; display: grid; place-items: center; margin: 0 auto 25px; box-shadow: 0 10px 20px rgba(59, 130, 246, 0.15);"><i class="fas fa-id-card" style="font-size: 38px; color: var(--primary);"></i></div>
+        <h1>Voter Tool</h1>
+        <p style="color:var(--text-sub); margin-bottom:35px; font-size: 16px; font-weight: 500;">Sign in to manage your cards</p>
+        <input type="email" id="emailInput" class="auth-input" placeholder="Email Address">
+        <input type="password" id="passInput" class="auth-input" placeholder="Password">
+        <button id="loginBtn" class="btn btn-primary has-ripple">Login</button>
+        <button id="signupBtn" class="btn btn-primary has-ripple" style="display:none; background:linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);">Create Account</button>
+        <div style="position:relative; margin: 30px 0; text-align:center;">
+             <hr style="border:none; border-top:2px solid #e2e8f0;">
+             <span style="position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:var(--bg-color); padding:0 15px; font-size:14px; font-weight:700; color:#94a3b8;">OR</span>
+        </div>
+        <button id="googleBtn" class="btn btn-google has-ripple"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="22"> Continue with Google</button>
+        <div id="loader" class="loader"></div>
+        <div id="toggleAuth" style="margin-top:35px; color:var(--primary); cursor:pointer; font-size:16px; font-weight: 800; transition: color 0.3s;">Create an Account</div>
+    </div>
+</div>
+
+<div id="app-screen">
+    <div class="container">
+        <div class="app-header">
+            <div class="user-info">
+                <span style="font-weight:900; font-size:20px; color:#1e293b; letter-spacing: -0.5px;">Voter ID Maker</span>
+                <span id="userEmailDisplay" class="user-email"></span>
+            </div>
+            <div class="header-actions">
+                <button onclick="openReferModal()" class="icon-btn has-ripple" style="color: #d97706; background: #fef3c7;"><i class="fas fa-gift"></i></button>
+                <button onclick="openHistory()" class="icon-btn has-ripple"><i class="fas fa-history"></i></button>
+                <button onclick="logout()" class="icon-btn has-ripple" style="color:#ef4444; background:#fef2f2;"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+
+        <div class="app-content">
+            <div class="promo-card">
+                <div class="promo-info">
+                    <div class="promo-head-en">Want to make Aadhar Card?</div>
+                    <div class="promo-head-hi">क्या आपको आधार कार्ड बनाना है?</div>
+                </div>
+                <div style="display:flex; flex-direction:column; align-items:center; z-index:1;">
+                    <div onclick="forceDownloadInBrowser('YOUR_DOWNLOAD_LINK_HERE')" class="promo-btn has-ripple" style="cursor:pointer;"><i class="fas fa-download" style="font-size: 18px; margin-bottom: 4px;"></i><span>Download App</span></div>
+                    <span onclick="copyAppUrl()" style="font-size:11px; font-weight:700; color:white; margin-top:8px; text-decoration:underline; cursor:pointer; opacity:0.9; transition: opacity 0.3s;">Copy Link</span>
+                </div>
+            </div>
+
+            <div class="sub-panel">
+                <div class="sub-txt"><h4 id="subTitle">Checking Status...</h4><p id="subDesc">Please wait</p></div>
+                <div id="timerDisplay" class="timer-badge">--:--</div>
+            </div>
+            <button id="upgradeBtn" class="btn btn-primary has-ripple" style="margin-bottom:25px; background:linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); display:none;"><i class="fas fa-crown"></i> Upgrade Plan</button>
+
+            <div class="form-card">
+                <h3 style="margin-bottom:18px; font-size: 20px; font-weight: 800; padding-left: 5px;">Enter Details</h3>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <input id="epic" class="form-input" placeholder=" ">
+                        <label>EPIC No. <span style="opacity:0.6; font-weight:normal;">(ABC1234567)</span></label>
+                    </div>
+                    
+                    <div class="input-group file-input-group">
+                        <label>Photo</label>
+                        <input type="file" id="photo" class="form-input" accept="image/*" style="background:#fff; border: 2px dashed #cbd5e1; padding: 12px; cursor: pointer;">
+                    </div>
+                    
+                    <div class="input-group">
+                        <input id="userName" class="form-input" placeholder=" ">
+                        <label>Name (English)</label>
+                    </div>
+                    <div class="input-group">
+                        <input id="nameHindi" class="form-input hindi-input" placeholder=" ">
+                        <label>Name (Hindi)</label>
+                    </div>
+                    
+                    <div class="input-group">
+                        <input id="fatherName" class="form-input" placeholder=" ">
+                        <label>Father (English)</label>
+                    </div>
+                    <div class="input-group">
+                        <input id="fatherHindi" class="form-input hindi-input" placeholder=" ">
+                        <label>Father (Hindi)</label>
+                    </div>
+                    
+                    <div class="input-group">
+                        <select id="gender" class="form-input" style="cursor:pointer; appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%231e293b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 15px top 50%; background-size: 12px auto;">
+                            <option value="" disabled selected></option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <label>Gender</label>
+                    </div>
+
+                    <div class="input-group">
+                        <input id="dob" class="form-input" placeholder=" ">
+                        <label>DOB <span style="opacity:0.6; font-weight:normal;">(DD/MM/YYYY)</span></label>
+                    </div>
+                    
+                    <div class="input-group">
+                        <textarea id="addrEng" class="form-input" placeholder=" "></textarea>
+                        <label>Address (English)</label>
+                    </div>
+                    <div class="input-group">
+                        <textarea id="addrHindi" class="form-input hindi-input" placeholder=" "></textarea>
+                        <label>Address (Hindi)</label>
+                    </div>
+                    
+                    <div class="input-group">
+                        <input id="dlDate" class="form-input" placeholder=" ">
+                        <label>Download Date</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-section" id="previewArea" style="display:none;">
+                <div style="font-weight:800; font-size: 18px; color:var(--text-sub); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;">Live Preview</div>
+                <div class="card-wrapper" id="cardFront">
+                    <img src="voter-bg.png" class="card-bg">
+                    <div class="c-text p-epic" id="dEpic"></div>
+                    <div class="c-photo"><img id="dPhoto"></div>
+                    <div class="c-text p-h-name" id="hName"></div>
+                    <div class="c-text p-e-name" id="eName"></div>
+                    <div class="c-text p-h-fath" id="hFather"></div>
+                    <div class="c-text p-e-fath" id="eFather"></div>
+                    <div class="c-text p-h-gen" id="hGender"></div>
+                    <div class="c-text p-e-gen" id="eGender"></div>
+                    <div class="c-text p-h-dob" id="hDob"></div>
+                    <div class="c-text p-e-dob" id="eDob"></div>
+                </div>
+                <div class="card-wrapper" id="cardBack">
+                    <img src="voter_back.png" class="card-bg">
+                    <div class="address-section"> 
+                        <div class="h-addr-label">पता:</div> <div class="h-addr-text" id="dispAddrHindi"></div>
+                        <div class="e-addr-label">Address:</div> <div class="e-addr-text" id="dispAddrEng"></div>
+                    </div>
+                    <div class="c-text p-date" id="dispDate"></div>
+                    <div class="qr-box"> <img src="qr.jpeg" class="qr-img"> <div class="c-text p-epic-back" id="dispEpicBack"></div> </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="action-bottom-bar">
+            <button class="btn btn-primary has-ripple" onclick="generateAndSave()">
+                <i class="fas fa-magic"></i> Generate Card
+            </button>
+            <button id="dlPdfBtn" class="btn has-ripple" style="background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: white; display:none; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);" onclick="downloadPDF()">
+                <i class="fas fa-file-pdf"></i> Download PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="paywall-screen" class="auth-wrapper">
+    <div class="auth-box plan-mode" style="background: rgba(255,255,255,0.9); border-radius: 24px;">
+        <button onclick="logout()" class="logout-corner-btn has-ripple" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+        <i class="fas fa-crown" style="font-size:54px; color:#f59e0b; margin-bottom:18px; filter: drop-shadow(0 4px 10px rgba(245, 158, 11, 0.3));"></i>
+        <h2 style="color:#1e293b; margin-bottom: 10px; font-size: 28px; font-weight: 900;">Go Premium</h2>
+        <p style="font-size:16px; color:#64748b; font-weight: 500;">Select a plan to remove limits</p>
+        <div id="plansContainer" class="plans-container"></div>
+        <div style="position: sticky; bottom: 0; padding: 18px 0; background: transparent; border-top: 1px solid var(--border); margin-top: 25px;">
+            <a id="payNowBtn" href="#" target="_blank" class="btn btn-primary has-ripple" style="text-decoration:none; font-size: 18px;">Select a Plan</a>
+        </div>
+        <div style="border-top:2px solid #e2e8f0; margin:25px 0; padding-top:25px; text-align: left;">
+             <p style="font-size:15px; margin-bottom:12px; font-weight:800; color:#1e293b;">Already Paid via UPI?</p>
+             <input id="utrInput" class="auth-input" placeholder="Enter UTR / Transaction ID" style="margin-bottom:12px; padding: 18px;">
+             <button id="submitUtrBtn" class="btn has-ripple" style="background:linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);">Verify Payment</button>
+        </div>
+        <button id="backToTrialBtn" class="btn has-ripple" style="background:#e2e8f0; color:#1e293b; display:none; box-shadow: none;"><i class="fas fa-arrow-left"></i> Back to App</button>
+    </div>
+</div>
+
+<div id="pending-screen" class="auth-wrapper">
+    <div class="auth-box">
+        <i class="fas fa-hourglass-half" style="font-size:60px; color:#f59e0b; margin-bottom:25px; filter: drop-shadow(0 4px 10px rgba(245, 158, 11, 0.3)); animation: spin 4s linear infinite;"></i>
+        <h1 style="font-size: 28px; font-weight: 900;">Verification Pending</h1>
+        <p style="color: #64748b; font-size: 16px; margin-top: 10px; font-weight: 500;">Your payment is being reviewed.</p>
+        <button onclick="logout()" class="btn has-ripple" style="margin-top:35px; background: #e2e8f0; color: #1e293b; box-shadow: none;">Logout</button>
+    </div>
+</div>
+
+<div id="historyModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Saved Cards</h3>
+            <div style="display:flex; gap:18px; align-items:center;">
+                <button onclick="showConfirm()" class="has-ripple" style="background:none; border:none; color:#ef4444; font-size:15px; font-weight:800; cursor:pointer; padding: 5px; border-radius: 5px;"><i class="fas fa-trash"></i> Clear</button>
+                <button onclick="closeHistory()" style="background:none; border:none; font-size:28px; color:#64748b; cursor:pointer;">&times;</button>
+            </div>
+        </div>
+        <div class="modal-body" id="historyList">
+            <div style="text-align:center; color:#94a3b8; margin-top:30px; font-weight:600;">Loading history...</div>
+        </div>
+    </div>
+</div>
+
+<div id="referModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Refer & Earn</h3>
+            <button onclick="closeReferModal()" style="background:none; border:none; font-size:28px; color:#64748b; cursor:pointer;">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="refer-highlight">
+                <i class="fas fa-gift" style="font-size:54px; color:#f59e0b; margin-bottom:18px; filter: drop-shadow(0 4px 6px rgba(245, 158, 11, 0.2));"></i>
+                <div class="refer-title">Get 7 Days Free!</div>
+                <div class="refer-text">Invite your friends to use this app. If they purchase a subscription using your link, you will get <b>7 Days Extra Validity</b> for free!</div>
+                <span class="refer-hindi">अपने दोस्तों को नीचे दिए गए लिंक को शेयर करें। यदि वे आपके लिंक से ऐप का सब्सक्रिप्शन खरीदते हैं, तो आपको 7 दिन की एक्स्ट्रा ऐप उपयोग करने को मिलेगी!</span>
+            </div>
+            <p style="font-size:15px; font-weight:800; color:#1e293b; margin-bottom:10px;">Your Referral Link:</p>
+            <div class="refer-link-box" id="myReferLink">Loading link...</div>
+            <div class="refer-btns">
+                <button onclick="shareOnWhatsApp()" class="btn has-ripple" style="background:linear-gradient(135deg, #25D366 0%, #128C7E 100%); color:white; box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3);"><i class="fab fa-whatsapp" style="font-size:22px;"></i> Share on WhatsApp</button>
+                <button onclick="copyReferLink()" class="btn has-ripple" style="background:#f1f5f9; color:#1e293b; box-shadow:none;"><i class="fas fa-copy"></i> Copy Link</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+  import { getAuth, signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+  import { getFirestore, doc, setDoc, updateDoc, onSnapshot, collection, addDoc, query, orderBy, limit, getDocs, writeBatch, getDoc, increment } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+  const firebaseConfig = { apiKey: "AIzaSyDZLakPR2A5wQ7okDL-L7nCSxJDICiMtEQ", authDomain: "voter-5e759.firebaseapp.com", projectId: "voter-5e759", storageBucket: "voter-5e759.firebasestorage.app", messagingSenderId: "118588658962", appId: "1:118588658962:web:048048d4e8593e95580fcb", measurementId: "G-C6BPLSF9W7" };
+  const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app); const provider = new GoogleAuthProvider();
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const refCode = urlParams.get('ref');
+  if (refCode) { localStorage.setItem('referredByCode', refCode); window.history.replaceState({}, document.title, window.location.pathname); }
+
+  window.currentUserID = null; let historyData = [];
+   
+  const planData = [
+    { id: "quarterly_3", duration: "3 Months", price: 199, original: 297, savings: "Save ₹98", tag: "Most Popular", recommended: true },
+    { id: "half_yearly_6", duration: "6 Months", price: 399, original: 594, savings: "Save ₹193", tag: "Best Value", recommended: false },
+    { id: "yearly_12", duration: "1 Year", price: 799, original: 1189, savings: "Save ₹387", tag: "Super Saver", recommended: false },
+    { id: "monthly_1", duration: "1 Month", price: 99, original: 125, savings: "Save ₹26", tag: "", recommended: false }
+  ];
+  const planLinks = { "quarterly_3": "https://payments.cashfree.com/forms/voterpremium179", "half_yearly_6": "https://payments.cashfree.com/forms?code=voter329", "yearly_12": "https://payments.cashfree.com/forms/voter599", "monthly_1": "https://payments.cashfree.com/forms/votermaker" };
+
+  function renderPlans() {
+      const container = document.getElementById("plansContainer"); container.innerHTML = "";
+      planData.forEach((plan) => {
+          const div = document.createElement("div"); const isSelected = plan.recommended; 
+          div.className = `plan-card has-ripple ${isSelected ? 'selected' : ''} ${plan.recommended ? 'recommended' : ''}`;
+          div.onclick = () => selectPlan(plan.id, div); div.id = `plan-${plan.id}`;
+          let tagHtml = plan.tag ? `<div class="plan-tag">${plan.tag}</div>` : '';
+          let savingsHtml = plan.savings ? `<div class="plan-savings">${plan.savings}</div>` : '';
+          let origPriceHtml = plan.original > plan.price ? `<span class="plan-original">₹${plan.original}</span>` : '';
+          div.innerHTML = `${tagHtml}<div class="plan-header"><div style="display:flex; align-items:center;"><div class="radio-circle"></div><span class="plan-name">${plan.duration}</span></div><span class="plan-price">₹${plan.price}</span></div><div class="plan-details"><span class="plan-months">Full Access</span><div style="text-align:right;">${origPriceHtml} ${savingsHtml}</div></div>`;
+          container.appendChild(div);
+          if(isSelected) updatePayLink(plan.id);
+          
+          // Attach ripple to newly created cards
+          div.addEventListener('mousedown', window.createRipple);
+          div.addEventListener('touchstart', window.createRipple, {passive: true});
+      });
+  }
+
+  window.selectPlan = (id, element) => { document.querySelectorAll('.plan-card').forEach(el => el.classList.remove('selected')); element.classList.add('selected'); updatePayLink(id); }
+  function updatePayLink(id) { const btn = document.getElementById("payNowBtn"); const url = planLinks[id] || "#"; const plan = planData.find(p => p.id === id); btn.href = url; btn.innerHTML = `Pay ₹${plan.price} <i class="fas fa-arrow-right" style="margin-left:5px"></i>`; }
+
+  window.showToast = (msg, type='info') => { const container = document.getElementById("toast-container"); const toast = document.createElement("div"); toast.className = `toast ${type}`; let icon = type==='success' ? 'fa-check-circle' : type==='error' ? 'fa-exclamation-circle' : 'fa-info-circle'; toast.innerHTML = `<div class="toast-icon"><i class="fas ${icon}"></i></div><div class="toast-msg">${msg}</div>`; container.appendChild(toast); setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(-20px) scale(0.9)'; toast.style.transition = 'all 0.3s ease'; setTimeout(() => toast.remove(), 300); }, 3000); }
+
+  const loader = document.getElementById("loader");
+  const handleAuth = (method) => { const email = document.getElementById("emailInput").value; const pass = document.getElementById("passInput").value; if(!email || !pass) return showToast("Please fill all fields", "error"); loader.style.display="block"; method(auth, email, pass).catch(err => { showToast(err.message, "error"); loader.style.display="none"; }); };
+  document.getElementById("loginBtn").addEventListener("click", () => handleAuth(signInWithEmailAndPassword));
+  document.getElementById("signupBtn").addEventListener("click", () => handleAuth(createUserWithEmailAndPassword));
+  document.getElementById("googleBtn").addEventListener("click", () => { loader.style.display="block"; signInWithPopup(auth, provider).catch(err => { showToast(err.message, "error"); loader.style.display="none"; }); });
+  document.getElementById("toggleAuth").addEventListener("click", (e) => { let isLogin = document.getElementById("loginBtn").style.display !== "none"; document.getElementById("loginBtn").style.display = !isLogin ? "flex" : "none"; document.getElementById("signupBtn").style.display = !isLogin ? "none" : "flex"; e.target.innerText = !isLogin ? "Create an Account" : "Back to Login"; });
+  window.logout = () => signOut(auth).then(() => { sessionStorage.removeItem('seenLoginPopup'); sessionStorage.removeItem('seenExpiryPopup'); localStorage.removeItem("mySessionId"); location.reload(); });
+
+  onAuthStateChanged(auth, (user) => { if (user) { window.currentUserID = user.uid; document.getElementById("userEmailDisplay").innerText = user.email; showScreen("splash-screen"); startDocListener(user); } else { showScreen("login-screen"); } });
+
+  function showScreen(id) { document.querySelectorAll('#splash-screen, #login-screen, #app-screen, #paywall-screen, #pending-screen').forEach(el => el.style.display = 'none'); const targetScreen = document.getElementById(id); targetScreen.style.display = "flex"; loader.style.display = "none"; if(id === "paywall-screen") renderPlans(); }
+
+  function startDocListener(user) { const userRef = doc(db, "users", user.uid); onSnapshot(userRef, { includeMetadataChanges: true }, async (docSnap) => { if (docSnap.metadata.fromCache && !docSnap.metadata.hasPendingWrites) { showScreen("splash-screen"); return; } const now = Date.now(); if (!docSnap.exists()) { const referredBy = localStorage.getItem('referredByCode'); const newSession = Date.now().toString(); localStorage.setItem("mySessionId", newSession); const newUserData = { email: user.email, joinedAt: now, lastActiveAt: now, subscriptionExpiry: 0, sessionId: newSession, cardsGenerated: 0 }; if(referredBy && referredBy !== user.uid) newUserData.referredBy = referredBy; await setDoc(userRef, newUserData); localStorage.removeItem('referredByCode'); } else { const data = docSnap.data(); const lastActive = data.lastActiveAt || 0; if (now - lastActive > 5 * 60 * 1000) { updateDoc(userRef, { lastActiveAt: now }).catch(e => console.log("Active update skipped")); } const trialEnd = data.joinedAt + 7200000; const subEnd = data.subscriptionExpiry || 0; const payStatus = data.paymentStatus || "none"; const cardsGen = data.cardsGenerated || 0; const msPerDay = 24 * 60 * 60 * 1000; const daysLeft = (subEnd - now) / msPerDay; if (subEnd > now) { if (daysLeft <= 5) { updateStatus("Plan Expiring", subEnd, "EXPIRING"); handlePopupSequence(subEnd); } else { updateStatus("Premium Active", subEnd, "PREMIUM"); } showScreen("app-screen"); } else if (payStatus === "pending") { showScreen("pending-screen"); } else if (now < trialEnd) { updateStatus(`Used: ${cardsGen}/2 Free`, trialEnd, "TRIAL"); showScreen("app-screen"); checkAutoPopup(); } else { showScreen("paywall-screen"); document.getElementById("backToTrialBtn").style.display = "none"; } } }); }
+
+  function handlePopupSequence(expiryTime) { const now = Date.now(); const msPerDay = 24 * 60 * 60 * 1000; const daysLeft = (expiryTime - now) / msPerDay; const daysLeftInt = Math.ceil(daysLeft); document.getElementById('expDaysEn').innerText = daysLeftInt; document.getElementById('expDaysHi').innerText = daysLeftInt; const seenExpiry = sessionStorage.getItem('seenExpiryPopup'); if (daysLeft <= 5 && daysLeft > 0 && !seenExpiry) { document.getElementById('expiryModal').style.display = 'flex'; sessionStorage.setItem('seenExpiryPopup', 'true'); sessionStorage.setItem('seenLoginPopup', 'true'); } else { checkAutoPopup(); } }
+  function checkAutoPopup() { const seen = sessionStorage.getItem('seenLoginPopup'); if(!seen) { setTimeout(() => { openReferModal(); sessionStorage.setItem('seenLoginPopup', 'true'); }, 1500); } }
+
+  function updateStatus(text, time, type) { document.getElementById("subTitle").innerText = text; document.getElementById("subDesc").innerText = (type === "PREMIUM") ? "Full Access" : (type === "EXPIRING") ? "Renew Soon" : "Expires in 2h"; document.getElementById("upgradeBtn").style.display = (type === "TRIAL" || type === "EXPIRING") ? "flex" : "none"; const badge = document.getElementById("timerDisplay"); if (window.statusTimer) clearInterval(window.statusTimer); const renderTime = () => { const diff = time - Date.now(); if(diff <= 0) { badge.innerText = "Expired"; clearInterval(window.statusTimer); return; } const h = Math.floor((diff / (1000*60*60)) % 24); const m = Math.floor((diff / (1000*60)) % 60); const d = Math.floor(diff / (1000*60*60*24)); badge.innerText = d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`; badge.style.color = (type === "PREMIUM" && diff > 5*24*60*60*1000) ? "#10b981" : "#ea580c"; }; renderTime(); window.statusTimer = setInterval(renderTime, 1000); }
+
+  document.getElementById("submitUtrBtn").addEventListener("click", async () => { const utr = document.getElementById("utrInput").value; if(utr.length < 5) return showToast("Invalid UTR", "error"); await updateDoc(doc(db, "users", auth.currentUser.uid), { paymentStatus: "pending", utrNumber: utr, submittedAt: Date.now() }); showToast("Payment submitted for review", "success"); });
+  document.getElementById("upgradeBtn").addEventListener("click", () => { showScreen("paywall-screen"); document.getElementById("backToTrialBtn").style.display = "flex"; }); document.getElementById("backToTrialBtn").addEventListener("click", () => showScreen("app-screen"));
+
+  window.generateAndSave = async function() {
+      if(!window.currentUserID) return;
+      const btn = document.querySelector(".btn-primary[onclick='generateAndSave()']"); const originalText = btn.innerHTML; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...'; btn.disabled = true;
+      try {
+        const userRef = doc(db, "users", window.currentUserID); const userSnap = await getDoc(userRef);
+        if (!userSnap.exists()) { throw new Error("User not found"); }
+        const data = userSnap.data(); const isPremium = (data.subscriptionExpiry || 0) > Date.now(); const usageCount = data.cardsGenerated || 0; const FREE_LIMIT = 2;
+        if (!isPremium && usageCount >= FREE_LIMIT) { showToast(`Limit Reached! You have used ${FREE_LIMIT}/${FREE_LIMIT} free cards. Upgrade now.`, "error"); showScreen("paywall-screen"); document.getElementById("backToTrialBtn").style.display = "flex"; btn.innerHTML = originalText; btn.disabled = false; return; }
+        generateCardUI();
+        const now = Date.now(); const formData = { epic: document.getElementById("epic").value, userName: document.getElementById("userName").value, nameHindi: document.getElementById("nameHindi").value, fatherName: document.getElementById("fatherName").value, fatherHindi: document.getElementById("fatherHindi").value, gender: document.getElementById("gender").value, dob: document.getElementById("dob").value, addrHindi: document.getElementById("addrHindi").value, addrEng: document.getElementById("addrEng").value, dlDate: document.getElementById("dlDate").value, timestamp: now };
+        const histRef = collection(db, `users/${window.currentUserID}/history`); await addDoc(histRef, formData);
+        await updateDoc(userRef, { lastActiveAt: now, cardsGenerated: increment(1) });
+        showToast(isPremium ? "Card Saved!" : `Card Saved! (${usageCount + 1}/${FREE_LIMIT} free used)`, "success");
+      } catch(e) { console.error("Save error", e); showToast("Error saving card", "error"); } finally { btn.innerHTML = originalText; btn.disabled = false; }
+  };
+
+  window.openHistory = async function() { document.getElementById("historyModal").style.display = "flex"; const listDiv = document.getElementById("historyList"); listDiv.innerHTML = '<div class="loader" style="display:block"></div>'; if(!window.currentUserID) return; try { const q = query(collection(db, `users/${window.currentUserID}/history`), orderBy("timestamp", "desc")); const snap = await getDocs(q); listDiv.innerHTML = ""; window.historyData = []; if(snap.empty) { listDiv.innerHTML = "<p style='text-align:center;color:#94a3b8;margin-top:20px;font-weight:600;'>No history found.</p>"; return; } snap.forEach(doc => { const d = doc.data(); const id = doc.id; window.historyData[id] = d; const dateStr = new Date(d.timestamp).toLocaleDateString(); const item = document.createElement("div"); item.className = "history-item"; item.innerHTML = `<div class="h-ep">${d.epic || "No EPIC"}</div><div class="h-nm">${d.userName}</div><div class="h-dt">${dateStr}</div>`; item.onclick = () => fillFormFromHistory(id); listDiv.appendChild(item); }); } catch(e) { listDiv.innerHTML = "Error loading history."; } }
+  window.confirmClearHistory = async function() { if(!window.currentUserID) return; const btn = document.querySelector("#confirmModal .btn[onclick*='confirmClearHistory']"); btn.innerHTML = "Deleting..."; try { const batch = writeBatch(db); const q = query(collection(db, `users/${window.currentUserID}/history`)); const snap = await getDocs(q); snap.forEach(doc => { batch.delete(doc.ref); }); await batch.commit(); showToast("History deleted successfully", "success"); document.getElementById("historyList").innerHTML = "<p style='text-align:center;color:#94a3b8;margin-top:20px;font-weight:600;'>No history found.</p>"; closeConfirm(); } catch(e) { showToast("Failed to delete history", "error"); } finally { btn.innerHTML = "Delete All"; } }
+  window.handleUrgentUpgrade = () => { document.getElementById('expiryModal').style.display = 'none'; showScreen("paywall-screen"); document.getElementById("backToTrialBtn").style.display = "flex"; sessionStorage.setItem('seenLoginPopup', 'true'); };
+  window.closeExpiry = () => { document.getElementById('expiryModal').style.display = 'none'; sessionStorage.setItem('seenLoginPopup', 'true'); };
+</script>
+
+<script>
+// --- MATERIAL RIPPLE EFFECT JS ---
+window.createRipple = function(event) {
+    const button = event.currentTarget;
+    const circle = document.createElement("span");
+    const diameter = Math.max(button.clientWidth, button.clientHeight);
+    const radius = diameter / 2;
+    const rect = button.getBoundingClientRect();
+
+    let clientX = event.clientX;
+    let clientY = event.clientY;
+    
+    if (event.touches && event.touches.length > 0) {
+        clientX = event.touches[0].clientX;
+        clientY = event.touches[0].clientY;
+    }
+
+    circle.style.width = circle.style.height = `${diameter}px`;
+    circle.style.left = `${clientX - rect.left - radius}px`;
+    circle.style.top = `${clientY - rect.top - radius}px`;
+    circle.classList.add("ripple");
+
+    const ripple = button.querySelector(".ripple");
+    if (ripple) { ripple.remove(); }
+    button.appendChild(circle);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.has-ripple').forEach(btn => {
+        btn.addEventListener('mousedown', window.createRipple);
+        btn.addEventListener('touchstart', window.createRipple, {passive: true});
+    });
+});
+
+let cropper; window.croppedPhotoData = null; 
+const photoInput = document.getElementById('photo'); const cropModal = document.getElementById('cropModal'); const imageToCrop = document.getElementById('imageToCrop');
+photoInput.addEventListener('change', function(e) { const file = e.target.files[0]; if (file) { const reader = new FileReader(); reader.onload = function(evt) { imageToCrop.src = evt.target.result; cropModal.style.display = 'flex'; if(cropper) cropper.destroy(); cropper = new Cropper(imageToCrop, { aspectRatio: 120 / 150, viewMode: 1, autoCropArea: 1, }); }; reader.readAsDataURL(file); } });
+window.performCrop = function() { if(!cropper) return; window.croppedPhotoData = cropper.getCroppedCanvas({ width: 300, height: 375, imageSmoothingEnabled: true, imageSmoothingQuality: 'high' }).toDataURL('image/jpeg', 0.95); document.getElementById("dPhoto").src = window.croppedPhotoData; closeCropModal(); window.showToast("Photo cropped successfully", "success"); }
+window.closeCropModal = function() { cropModal.style.display = 'none'; if(cropper) { cropper.destroy(); cropper = null; } if(!window.croppedPhotoData) { photoInput.value = ""; } }
+
+function closeHistory() { document.getElementById("historyModal").style.display = "none"; } function showConfirm() { document.getElementById("confirmModal").style.display = "flex"; } function closeConfirm() { document.getElementById("confirmModal").style.display = "none"; }
+function openReferModal() { document.getElementById("referModal").style.display = "flex"; if(window.currentUserID) { const link = window.location.origin + window.location.pathname + "?ref=" + window.currentUserID; document.getElementById("myReferLink").innerText = link; } }
+function closeReferModal() { document.getElementById("referModal").style.display = "none"; }
+function shareOnWhatsApp() { const link = document.getElementById("myReferLink").innerText; if(link.includes("Loading")) return; const msg = `Hey! Create Voter ID cards easily with this app.\n\nUse my link to get special benefits:\n${link}\n\nभाई, वोटर आईडी कार्ड बनाने के लिए ये ऐप बेहतरीन है!`; window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank'); }
+function copyReferLink() { const txt = document.getElementById("myReferLink").innerText; if(txt.includes("Loading")) return; navigator.clipboard.writeText(txt).then(() => window.showToast("Link copied!", "success")); }
+
+function fillFormFromHistory(id) { const data = window.historyData[id]; if(!data) return; document.getElementById("epic").value = data.epic || ""; document.getElementById("userName").value = data.userName || ""; document.getElementById("nameHindi").value = data.nameHindi || ""; document.getElementById("fatherName").value = data.fatherName || ""; document.getElementById("fatherHindi").value = data.fatherHindi || ""; document.getElementById("gender").value = data.gender || ""; document.getElementById("dob").value = data.dob || ""; document.getElementById("addrHindi").value = data.addrHindi || ""; document.getElementById("addrEng").value = data.addrEng || ""; document.getElementById("dlDate").value = data.dlDate || ""; closeHistory(); generateCardUI(); window.showToast("Data restored from history", "success"); }
+
+function generateCardUI(){
+  document.getElementById("previewArea").style.display = "flex"; document.getElementById("dlPdfBtn").style.display = "flex";
+  const cardFront = document.getElementById("cardFront"); const cardBack = document.getElementById("cardBack");
+  cardFront.classList.remove("card-slide-in"); cardBack.classList.remove("card-slide-in"); void cardFront.offsetWidth; cardFront.classList.add("card-slide-in"); cardBack.classList.add("card-slide-in");
+  const get = id => document.getElementById(id).value; const set = (id, val) => document.getElementById(id).innerText = val;
+  set("dEpic", get("epic")); set("hName", "नाम : " + get("nameHindi")); set("eName", "Name : " + get("userName")); set("hFather", "पिता का नाम : " + get("fatherHindi")); set("eFather", "Father's Name : " + get("fatherName")); set("hGender", "लिंग / Gender :"); set("eGender", get("gender")); set("hDob", "जन्म तिथि / DOB :"); set("eDob", get("dob")); set("dispAddrHindi", get("addrHindi")); set("dispAddrEng", get("addrEng")); set("dispDate", get("dlDate") ? "Date : " + get("dlDate") : ""); set("dispEpicBack", get("epic"));
+  if(window.croppedPhotoData) { document.getElementById("dPhoto").src = window.croppedPhotoData; } else { const file = document.getElementById("photo").files[0]; if(file){ const r = new FileReader(); r.onload = () => document.getElementById("dPhoto").src = r.result; r.readAsDataURL(file); } }
+  setTimeout(() => { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }, 100); 
+}
+
+// --- MOBILE-OPTIMIZED FLY AWAY ANIMATION ---
+function triggerFlyAwayAnimation() {
+    const targetX = window.innerWidth / 2;
+    const targetY = window.innerHeight * 0.65; 
+
+    const cards = [document.getElementById('cardFront'), document.getElementById('cardBack')];
+
+    cards.forEach((card, index) => {
+        const rect = card.getBoundingClientRect();
+        const clone = card.cloneNode(true);
+        
+        clone.removeAttribute('id');
+        clone.classList.remove('card-slide-in'); 
+        
+        clone.classList.add('card-clone');
+        clone.style.width = rect.width + 'px';
+        clone.style.height = rect.height + 'px';
+        clone.style.top = rect.top + 'px';
+        clone.style.left = rect.left + 'px';
+        clone.style.transform = 'scale(1) translate(0px, 0px)'; 
+        clone.style.transformOrigin = "center center"; 
+        clone.style.zIndex = "99999"; 
+        
+        document.body.appendChild(clone);
+        void clone.offsetWidth;
+
+        setTimeout(() => {
+            const startCenterX = rect.left + (rect.width / 2);
+            const startCenterY = rect.top + (rect.height / 2);
+            const translateX = targetX - startCenterX;
+            const translateY = targetY - startCenterY;
+
+            clone.style.transform = `translate(${translateX}px, ${translateY}px) scale(0.05) rotate(${index === 0 ? -15 : 15}deg)`;
+            clone.style.opacity = '0';
+            clone.style.filter = 'blur(2px)';
+
+            setTimeout(() => { if(clone.parentNode) clone.parentNode.removeChild(clone); }, 700); 
+        }, index * 150); 
+    });
+}
+
+async function downloadPDF() {
+  const btn = document.getElementById("dlPdfBtn"); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...'; btn.disabled = true;
+  try {
+      const { jsPDF } = window.jspdf; const front = document.getElementById('cardFront'); const back = document.getElementById('cardBack');
+      front.classList.remove("card-slide-in"); back.classList.remove("card-slide-in");
+      const orgTransformFront = front.style.transform; const orgTransformBack = back.style.transform; const orgTransitionFront = front.style.transition; const orgTransitionBack = back.style.transition;
+      front.style.transition = "none"; back.style.transition = "none"; front.style.transform = "scale(1) translate(0px, 0px)"; back.style.transform = "scale(1) translate(0px, 0px)";
+      const opts = { scale: 3, useCORS: true, backgroundColor: null };
+      const canvas1 = await html2canvas(front, opts); const canvas2 = await html2canvas(back, opts);
+      front.style.transform = orgTransformFront; back.style.transform = orgTransformBack; front.style.transition = orgTransitionFront; back.style.transition = orgTransitionBack;
+      front.classList.add("card-slide-in"); back.classList.add("card-slide-in");
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] });
+      pdf.addImage(canvas1.toDataURL('image/png', 1.0), 'PNG', 0, 0, 85.6, 54); pdf.addPage(); pdf.addImage(canvas2.toDataURL('image/png', 1.0), 'PNG', 0, 0, 85.6, 54);
+      pdf.save('voter-id-card.pdf');
+      
+      triggerFlyAwayAnimation();
+      window.showToast("PDF downloaded successfully", "success");
+  } catch (error) { console.error(error); window.showToast("Error generating PDF", "error"); }
+  btn.innerHTML = '<i class="fas fa-file-pdf"></i> Download PDF'; btn.disabled = false;
+}
+
+function debounce(func, wait) { let timeout; return function(...args) { clearTimeout(timeout); timeout = setTimeout(() => func.apply(this, args), wait); }; }
+async function transliterate(text, targetId) {
+    if (!text.trim()) { document.getElementById(targetId).value = ""; return; }
+    try { const url = `https://www.google.com/inputtools/request?text=${encodeURIComponent(text)}&ime=transliteration_en_hi&num=1`; const response = await fetch(url); const data = await response.json();
+        if (data && data[1] && data[1].length > 0) { let resultText = ""; data[1].forEach(word => { if(word[1] && word[1].length > 0) { resultText += word[1][0] + " "; } }); document.getElementById(targetId).value = resultText.trim(); }
+    } catch (error) { console.error("Transliteration Error:", error); }
+}
+const delay = 300; 
+document.getElementById('userName').addEventListener('keyup', debounce(function() { transliterate(this.value, 'nameHindi'); }, delay));
+document.getElementById('fatherName').addEventListener('keyup', debounce(function() { transliterate(this.value, 'fatherHindi'); }, delay));
+document.getElementById('addrEng').addEventListener('keyup', debounce(function() { transliterate(this.value, 'addrHindi'); }, delay));
+function forceDownloadInBrowser(url) { var cleanUrl = url.replace(/^https?:\/\//, ''); var intentUrl = "intent://" + cleanUrl + "#Intent;scheme=https;package=com.android.chrome;end;"; window.location.href = intentUrl; }
+function copyAppUrl() { var url = "YOUR_DOWNLOAD_LINK_HERE"; navigator.clipboard.writeText(url).then(() => { window.showToast("Link copied! Open Chrome and paste to download.", "success"); }).catch(err => { console.error('Failed to copy: ', err); prompt("Copy this link and open in Chrome:", url); }); }
+</script>
+
+</body>
+</html>

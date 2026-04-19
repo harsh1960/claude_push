@@ -1,0 +1,17 @@
+mai 27/2 ko 22.26 pe admin ka ek update version banaraha hu name la2
+
+lu10 ke baa dwala sab animated hai lu11(user)
+
+after lu14 ,im adding a new feature that is share to unloas=ck for free users with watermark , so remember
+
+im not addded the feature mentioned in line 5 ,but now im adding a animation switch toggle in user panel from the lu15 file
+
+from lu 17 im implementing unlimited card for free users
+
+till lu22 the new feature of unlimited card is done but its not working in webview 
+
+ so from lu23 im doing the solution for it
+
+ on lu26 all problems are solved  
+
+ now from lu27 im customizing the qr code
